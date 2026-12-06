@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <title>Trainingstracker</title>
+  <link rel="icon" type="image/png" href="training-icon.png">
+  <link rel="apple-touch-icon" href="training-icon.png">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg:#0b1220; --panel:#151f30; --panel2:#1d2a3d; --text:#f4f7fb;
+      --muted:#a9b5c6; --line:#2c3a50; --accent:#60a5fa; --green:#34d399;
+      --danger:#fb7185; --shadow:0 12px 32px rgba(0,0,0,.24);
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; background:linear-gradient(180deg,#101b2c 0,#0b1220 260px); color:var(--text);
+      font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; min-height:100vh; }
+    .wrap { width:min(760px,100%); margin:0 auto; padding:24px 16px calc(36px + env(safe-area-inset-bottom)); }
+    header { margin:8px 0 22px; }
+    h1 { font-size:clamp(28px,7vw,36px); margin:0 0 5px; letter-spacing:-.7px; }
+    .sub { color:var(--muted); margin:0; }
+    .tabs { display:flex; gap:8px; padding:5px; border:1px solid var(--line); background:#111c2c; border-radius:15px; margin:20px 0; }
+    .tab { flex:1; border:0; border-radius:11px; background:transparent; color:var(--muted); padding:11px 8px; font-weight:700; font-size:15px; }
+    .tab.active { color:var(--text); background:var(--panel2); box-shadow:0 2px 8px #0003; }
+    .panel { background:rgba(21,31,48,.96); border:1px solid var(--line); border-radius:20px; padding:18px; box-shadow:var(--shadow); margin:14px 0; }
+    .row { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    h2 { font-size:21px; margin:0; }
+    h3 { font-size:16px; margin:0; }
+    .muted { color:var(--muted); }
+    .small { font-size:13px; color:var(--muted); }
+    .progress { height:9px; border-radius:99px; overflow:hidden; background:#29364a; margin:13px 0 5px; }
+    .progress > div { height:100%; background:linear-gradient(90deg,#34d399,#60a5fa); border-radius:99px; transition:width .2s; }
+    .task-list { display:grid; gap:10px; margin-top:17px; }
+    .task { display:flex; align-items:center; gap:12px; padding:13px; background:var(--panel2); border:1px solid var(--line); border-radius:14px; }
+    .task input { width:22px; height:22px; accent-color:var(--green); flex:none; }
+    .task label { flex:1; cursor:pointer; font-weight:650; }
+    .task.done label { color:#b9c8d8; }
+    .task-date { display:block; font-size:12px; color:var(--green); font-weight:500; margin-top:3px; }
+    button { cursor:pointer; }
+    .secondary { border:1px solid var(--line); color:var(--text); background:#223148; border-radius:10px; padding:9px 12px; font-weight:650; }
+    .history-week { margin-top:12px; border:1px solid var(--line); background:var(--panel2); border-radius:15px; overflow:hidden; }
+    .week-head { padding:13px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px; cursor:pointer; }
+    .week-body { padding:0 12px 12px; }
+    .history-task { display:flex; gap:10px; align-items:flex-start; padding:9px 2px; border-top:1px solid #ffffff10; }
+    .history-task input { width:20px; height:20px; accent-color:var(--green); margin-top:2px; flex:none; }
+    .history-task .name { flex:1; font-weight:600; }
+    .history-task .date-label { display:block; color:var(--green); font-size:12px; margin-top:2px; }
+    .history-task .date-edit { max-width:145px; width:42%; background:#111c2c; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px; font:inherit; font-size:13px; }
+    .empty { color:var(--muted); text-align:center; padding:24px 10px; }
+    .stat-card { background:var(--panel2); border:1px solid var(--line); border-radius:15px; padding:14px; margin-top:12px; }
+    .bar-row { display:grid; grid-template-columns:82px 1fr 25px; align-items:center; gap:9px; margin:9px 0; font-size:13px; }
+    .bar { height:9px; background:#34445b; border-radius:99px; overflow:hidden; }
+    .bar > i { display:block; height:100%; background:var(--accent); border-radius:99px; }
+    .stat-select { width:100%; margin-top:12px; padding:11px; background:#111c2c; color:var(--text); border:1px solid var(--line); border-radius:10px; font:inherit; }
+    .modal-backdrop { position:fixed; inset:0; background:#0009; display:none; align-items:flex-end; justify-content:center; padding:14px; z-index:5; }
+    .modal-backdrop.show { display:flex; }
+    .modal { width:min(500px,100%); background:#172337; border:1px solid var(--line); border-radius:22px; padding:20px; box-shadow:0 20px 70px #0008; }
+    .modal input[type=date] { width:100%; padding:13px; margin:15px 0; border-radius:11px; border:1px solid var(--line); background:#0e1929; color:var(--text); font:inherit; font-size:17px; }
+    .actions { display:flex; gap:10px; }
+    .actions button { flex:1; padding:12px; border-radius:11px; font-weight:750; font-size:15px; }
+    .cancel { background:#26364d; color:var(--text); border:1px solid var(--line); }
+    .save { background:var(--green); color:#06251b; border:0; }
+    .notice { color:var(--muted); font-size:12px; margin-top:14px; }
+    @media (min-width:600px) { .modal-backdrop { align-items:center; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>🏃 Trainingsplan</h1>
+      <p class="sub">Dein persönlicher Wochen-Tracker</p>
+    </header>
+
+    <nav class="tabs" aria-label="Ansichten">
+      <button class="tab active" data-view="week">Diese Woche</button>
+      <button class="tab" data-view="history">Wochenhistorie</button>
+      <button class="tab" data-view="stats">Statistik</button>
+    </nav>
+
+    <section id="weekView">
+      <div class="panel">
+        <div class="row">
+          <div><h2 id="currentWeekTitle">Diese Woche</h2><div class="small" id="weekRange"></div></div>
+          <strong id="progressText">0 von 6</strong>
+        </div>
+        <div class="progress"><div id="progressBar" style="width:0%"></div></div>
+        <div class="small" id="progressHint">Jedes Training lässt sich flexibel abhaken.</div>
+        <div class="task-list" id="currentTasks"></div>
+      </div>
+    </section>
+
+    <section id="historyView" hidden>
+      <div class="panel">
+        <h2>Wochenhistorie</h2>
+        <p class="small">Öffne eine Woche, um Einträge anzusehen oder nachträglich zu bearbeiten. Beim Abhaken ist heute vorausgewählt.</p>
+        <div id="historyList"></div>
+      </div>
+    </section>
+
+    <section id="statsView" hidden>
+      <div class="panel">
+        <h2>Trainingsstatistik</h2>
+        <p class="small">Wie oft hast du welches Training an den einzelnen Wochentagen absolviert?</p>
+        <select id="statTask" class="stat-select" aria-label="Training für Statistik auswählen"></select>
+        <div id="statsContent"></div>
+        <p class="notice">Es zählen nur Einträge mit gespeichertem Datum. Alte Häkchen ohne Datum werden nicht einem Wochentag zugerechnet.</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="dateModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle">Training eintragen</h2>
+      <p class="small" id="modalTaskName"></p>
+      <label for="trainingDate" class="small">An welchem Tag hast du trainiert?</label>
+      <input type="date" id="trainingDate">
+      <div class="actions">
+        <button class="cancel" id="cancelDate">Abbrechen</button>
+        <button class="save" id="saveDate">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const TASKS = [
+    "Laufen 5–10 km",
+    "Laufen 3–5 km",
+    "Schwimmen 2000 m (ABC)",
+    "Schwimmen 1500 m",
+    "Pier5 Trainingsplan",
+    "Pier5 Trainingsplan"
+  ];
+  const STATE_KEY = "trainingTrackerStateV2";
+  const HISTORY_KEY = "trainingTrackerHistoryV2";
+  const DAY_NAMES = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+  const $ = id => document.getElementById(id);
+  const localISO = d => {
+    const x = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+    return x.toISOString().slice(0,10);
+  };
+  const parseISO = s => {
+    const [y,m,d] = String(s).split("-").map(Number);
+    return new Date(y, (m||1)-1, d||1, 12);
+  };
+  const mondayOf = date => {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+    const shift = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - shift);
+    return d;
+  };
+  const weekKey = date => {
+    const mon = mondayOf(date);
+    const thu = new Date(mon); thu.setDate(mon.getDate()+3);
+    const year = thu.getFullYear();
+    const jan4 = new Date(year,0,4,12);
+    const firstMon = mondayOf(jan4);
+    const week = Math.round((mon-firstMon)/604800000)+1;
+    return `${year}-KW${String(week).padStart(2,"0")}`;
+  };
+  const weekLabel = key => {
+    const m = String(key).match(/^(\d{4})-KW(\d{2})$/);
+    return m ? `KW ${m[2]} / ${m[1]}` : key;
+  };
+  const weekEnd = mon => { const d = new Date(mon); d.setDate(d.getDate()+6); return d; };
+  const fmt = date => date.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"});
+  const safeParse = (raw, fallback) => { try { return raw ? JSON.parse(raw) : fallback; } catch { return fallback; } };
+
+  let history = safeParse(localStorage.getItem(HISTORY_KEY), {});
+  if (!history || Array.isArray(history) || typeof history !== "object") history = {};
+  let current = safeParse(localStorage.getItem(STATE_KEY), null);
+  const today = new Date();
+  const thisKey = weekKey(today);
+
+  function normalizeEntry(raw) {
+    if (Array.isArray(raw)) {
+      return { checks: TASKS.map((_,i)=>!!raw[i]), dates: TASKS.map(()=>null) };
+    }
+    raw = raw && typeof raw === "object" ? raw : {};
+    const checksRaw = Array.isArray(raw.checks) ? raw.checks :
+      Array.isArray(raw.completed) ? raw.completed :
+      Array.isArray(raw.items) ? raw.items : [];
+    const datesRaw = Array.isArray(raw.dates) ? raw.dates : [];
+    return {
+      checks: TASKS.map((_,i)=>!!checksRaw[i]),
+      dates: TASKS.map((_,i)=>typeof datesRaw[i] === "string" ? datesRaw[i] : null)
+    };
+  }
+  function persistHistory() { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); }
+  function persistCurrent() { localStorage.setItem(STATE_KEY, JSON.stringify({week:thisKey, checks:current.checks, dates:current.dates})); }
+  function getEntry(key) { return normalizeEntry(history[key]); }
+  function saveEntry(key, entry) {
+    history[key] = { checks:entry.checks.slice(), dates:entry.dates.slice() };
+    persistHistory();
+  }
+
+  // Preserve the previous V2 data where possible and archive it if the week has changed.
+  if (current) {
+    const old = normalizeEntry(current);
+    const oldKey = typeof current.week === "string" ? current.week : thisKey;
+    if (oldKey !== thisKey) {
+      if (!history[oldKey]) saveEntry(oldKey, old);
+      current = null;
+    } else {
+      current = old;
+    }
+  }
+  if (!current) {
+    const prior = history[thisKey];
+    current = prior ? getEntry(thisKey) : {checks:TASKS.map(()=>false), dates:TASKS.map(()=>null)};
+  }
+  // Also migrate a legacy current-week entry if present under the old storage key.
+  if (!localStorage.getItem(STATE_KEY)) {
+    const legacy = safeParse(localStorage.getItem("trainingTrackerState"), null);
+    if (legacy) current = normalizeEntry(legacy);
+  }
+  persistCurrent();
+
+  let pending = null;
+  let openWeeks = new Set([thisKey]);
+
+  function renderCurrent() {
+    const count = current.checks.filter(Boolean).length;
+    $("currentWeekTitle").textContent = weekLabel(thisKey);
+    const mon = mondayOf(today), sun = weekEnd(mon);
+    $("weekRange").textContent = `${fmt(mon)} – ${fmt(sun)}`;
+    $("progressText").textContent = `${count} von ${TASKS.length}`;
+    $("progressBar").style.width = `${count/TASKS.length*100}%`;
+    $("progressHint").textContent = count === TASKS.length ? "Stark! Alle Trainings für diese Woche erledigt." : "Jedes Training lässt sich flexibel abhaken.";
+    $("currentTasks").innerHTML = "";
+    TASKS.forEach((name,i) => {
+      const row = document.createElement("div");
+      row.className = "task" + (current.checks[i] ? " done" : "");
+      const cb = document.createElement("input"); cb.type="checkbox"; cb.checked=current.checks[i]; cb.id=`task-${i}`;
+      cb.setAttribute("aria-label", `${name} ${current.checks[i] ? "erledigt" : "abhaken"}`);
+      cb.addEventListener("change", () => {
+        if (cb.checked) openDateModal({key:thisKey,index:i,source:"current"});
+        else {
+          current.checks[i]=false; current.dates[i]=null; persistCurrent(); renderAll();
+        }
+      });
+      const label = document.createElement("label"); label.htmlFor=cb.id;
+      label.append(document.createTextNode(name));
+      if (current.checks[i] && current.dates[i]) {
+        const d = parseISO(current.dates[i]);
+        const sub = document.createElement("span"); sub.className="task-date"; sub.textContent=`${DAY_NAMES[d.getDay()]}, ${fmt(d)}`;
+        label.append(sub);
+      }
+      row.append(cb,label); $("currentTasks").append(row);
+    });
+  }
+
+  function renderHistory() {
+    const keys = Object.keys(history).filter(k=>/^\d{4}-KW\d{2}$/.test(k)).sort().reverse();
+    $("historyList").innerHTML = "";
+    if (!keys.length) { $("historyList").innerHTML='<div class="empty">Noch keine vergangenen Wochen gespeichert.</div>'; return; }
+    keys.forEach(key => {
+      const entry = getEntry(key);
+      const count = entry.checks.filter(Boolean).length;
+      const wrap = document.createElement("div"); wrap.className="history-week";
+      const head = document.createElement("div"); head.className="week-head";
+      const title = document.createElement("strong"); title.textContent=weekLabel(key);
+      const meta = document.createElement("span"); meta.className="small"; meta.textContent=`${count} / 6 · ${openWeeks.has(key) ? "Weniger anzeigen ▴" : "Anzeigen ▾"}`;
+      head.append(title,meta);
+      head.addEventListener("click",()=>{ openWeeks.has(key)?openWeeks.delete(key):openWeeks.add(key); renderHistory(); });
+      wrap.append(head);
+      if (openWeeks.has(key)) {
+        const body = document.createElement("div"); body.className="week-body";
+        TASKS.forEach((name,i)=>{
+          const line = document.createElement("div"); line.className="history-task";
+          const cb = document.createElement("input"); cb.type="checkbox"; cb.checked=entry.checks[i]; cb.setAttribute("aria-label",`${name} erledigt`);
+          cb.addEventListener("change",()=>{
+            if(cb.checked) openDateModal({key,index:i,source:"history"});
+            else { entry.checks[i]=false; entry.dates[i]=null; saveEntry(key,entry); renderAll(); }
+          });
+          const text = document.createElement("div"); text.className="name"; text.textContent=name;
+          if(entry.checks[i] && entry.dates[i]) {
+            const d=parseISO(entry.dates[i]); const sub=document.createElement("span"); sub.className="date-label";
+            sub.textContent=`${DAY_NAMES[d.getDay()]}, ${fmt(d)}`; text.append(sub);
+          } else if(entry.checks[i]) {
+            const sub=document.createElement("span"); sub.className="date-label"; sub.style.color="var(--muted)"; sub.textContent="Erledigt · Datum nicht hinterlegt"; text.append(sub);
+          }
+          line.append(cb,text); body.append(line);
+        });
+        wrap.append(body);
+      }
+      $("historyList").append(wrap);
+    });
+  }
+
+  function renderStats() {
+    const select=$("statTask");
+    const old=Number(select.value||0);
+    select.innerHTML="";
+    TASKS.forEach((name,i)=>{const o=document.createElement("option");o.value=i;o.textContent=name;select.append(o);});
+    select.value=String(Math.min(old,TASKS.length-1));
+    const index=Number(select.value);
+    const totals=Array(7).fill(0);
+    let total=0;
+    Object.keys(history).forEach(key=>{
+      const e=getEntry(key);
+      if(e.checks[index] && e.dates[index]) {
+        const d=parseISO(e.dates[index]);
+        if(!Number.isNaN(d.getTime())) { totals[d.getDay()]++; total++; }
+      }
+    });
+    if(current.checks[index] && current.dates[index]) {
+      const d=parseISO(current.dates[index]);
+      if(!Number.isNaN(d.getTime())) { totals[d.getDay()]++; total++; }
+    }
+    const max=Math.max(1,...totals);
+    const box=$("statsContent"); box.innerHTML="";
+    const summary=document.createElement("p"); summary.className="small"; summary.textContent=`Insgesamt ${total} ${total===1?"Eintrag":"Einträge"} mit Datum`; box.append(summary);
+    const days=["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
+    days.forEach((day,i)=>{
+      const value=totals[(i+1)%7];
+      const row=document.createElement("div"); row.className="bar-row";
+      const label=document.createElement("span");label.textContent=day;
+      const bar=document.createElement("div");bar.className="bar";
+      const fill=document.createElement("i");fill.style.width=`${value/max*100}%`;bar.append(fill);
+      const n=document.createElement("strong");n.textContent=value;
+      row.append(label,bar,n);box.append(row);
+    });
+  }
+
+  function openDateModal(info) {
+    pending=info;
+    $("modalTaskName").textContent=TASKS[info.index];
+    // Today's date is always the initial value; change it only for a past/future workout.
+    $("trainingDate").value=localISO(new Date());
+    $("dateModal").classList.add("show");
+    $("trainingDate").focus();
+  }
+  function closeDateModal() { $("dateModal").classList.remove("show"); pending=null; renderAll(); }
+  $("cancelDate").addEventListener("click",closeDateModal);
+  $("dateModal").addEventListener("click",e=>{if(e.target===$("dateModal"))closeDateModal();});
+  $("saveDate").addEventListener("click",()=>{
+    if(!pending) return;
+    const value=$("trainingDate").value;
+    if(!value) { $("trainingDate").focus(); return; }
+    const chosen=parseISO(value);
+    const key=weekKey(chosen);
+    // Store the workout in the week matching its actual completion date.
+    let entry;
+    if(pending.source==="current" && key===thisKey) entry=current;
+    else entry=getEntry(key);
+    entry.checks[pending.index]=true;
+    entry.dates[pending.index]=value;
+    if(key===thisKey) { current=entry; persistCurrent(); }
+    else saveEntry(key,entry);
+    // If a checkbox was ticked while editing another week's history, ensure the
+    // selected date's actual week receives the entry, not the week being viewed.
+    closeDateModal();
+  });
+  $("statTask").addEventListener("change",renderStats);
+  document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b===btn));
+    const view=btn.dataset.view;
+    $("weekView").hidden=view!=="week";
+    $("historyView").hidden=view!=="history";
+    $("statsView").hidden=view!=="stats";
+    if(view==="history")renderHistory();
+    if(view==="stats")renderStats();
+  }));
+  function renderAll(){renderCurrent();renderHistory();renderStats();}
+  renderAll();
+})();
+</script>
+</body>
+</html>
