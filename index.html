@@ -180,9 +180,10 @@
       return { checks: TASKS.map((_,i)=>!!raw[i]), dates: TASKS.map(()=>null) };
     }
     raw = raw && typeof raw === "object" ? raw : {};
-    const checksRaw = Array.isArray(raw.checks) ? raw.checks :
-      Array.isArray(raw.completed) ? raw.completed :
-      Array.isArray(raw.items) ? raw.items : [];
+const checksRaw = Array.isArray(raw.checks) ? raw.checks :
+  Array.isArray(raw.checked) ? raw.checked :
+  Array.isArray(raw.completed) ? raw.completed :
+  Array.isArray(raw.items) ? raw.items : [];
     const datesRaw = Array.isArray(raw.dates) ? raw.dates : [];
     return {
       checks: TASKS.map((_,i)=>!!checksRaw[i]),
@@ -200,7 +201,8 @@
   // Preserve the previous V2 data where possible and archive it if the week has changed.
   if (current) {
     const old = normalizeEntry(current);
-    const oldKey = typeof current.week === "string" ? current.week : thisKey;
+    const oldKey = typeof current.week === "string" ? current.week :
+  typeof current.weekKey === "string" ? current.weekKey : thisKey;
     if (oldKey !== thisKey) {
       if (!history[oldKey]) saveEntry(oldKey, old);
       current = null;
