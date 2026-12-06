@@ -175,21 +175,30 @@
   const today = new Date();
   const thisKey = weekKey(today);
 
-  function normalizeEntry(raw) {
-    if (Array.isArray(raw)) {
-      return { checks: TASKS.map((_,i)=>!!raw[i]), dates: TASKS.map(()=>null) };
-    }
-    raw = raw && typeof raw === "object" ? raw : {};
-const checksRaw = Array.isArray(raw.checks) ? raw.checks :
-  Array.isArray(raw.checked) ? raw.checked :
-  Array.isArray(raw.completed) ? raw.completed :
-  Array.isArray(raw.items) ? raw.items : [];
-    const datesRaw = Array.isArray(raw.dates) ? raw.dates : [];
+  
+function normalizeEntry(raw) {
+  if (Array.isArray(raw)) {
     return {
-      checks: TASKS.map((_,i)=>!!checksRaw[i]),
-      dates: TASKS.map((_,i)=>typeof datesRaw[i] === "string" ? datesRaw[i] : null)
+      checks: TASKS.map((_,i)=>!!raw[i]),
+      dates: TASKS.map(()=>null)
     };
   }
+
+  raw = raw && typeof raw === "object" ? raw : {};
+
+  const checksRaw = Array.isArray(raw.checks) ? raw.checks :
+    Array.isArray(raw.checked) ? raw.checked :
+    Array.isArray(raw.completed) ? raw.completed :
+    Array.isArray(raw.items) ? raw.items : [];
+
+  const datesRaw = Array.isArray(raw.dates) ? raw.dates : [];
+
+  return {
+    checks: TASKS.map((_,i)=>!!checksRaw[i]),
+    dates: TASKS.map((_,i)=>typeof datesRaw[i] === "string" ? datesRaw[i] : null)
+  };
+}
+
   function persistHistory() { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); }
   function persistCurrent() { localStorage.setItem(STATE_KEY, JSON.stringify({week:thisKey, checks:current.checks, dates:current.dates})); }
   function getEntry(key) { return normalizeEntry(history[key]); }
@@ -199,17 +208,29 @@ const checksRaw = Array.isArray(raw.checks) ? raw.checks :
   }
 
   // Preserve the previous V2 data where possible and archive it if the week has changed.
-  if (current) {
-    const old = normalizeEntry(current);
-    const oldKey = typeof current.week === "string" ? current.week :
-  typeof current.weekKey === "string" ? current.weekKey : thisKey;
-    if (oldKey !== thisKey) {
-      if (!history[oldKey]) saveEntry(oldKey, old);
-      current = null;
-    } else {
-      current = old;
+  
+if (current) {
+  const old = normalizeEntry(current);
+
+  const oldKey =
+    typeof current.week === "string" ? current.week :
+    typeof current.weekKey === "string" ? current.weekKey :
+    thisKey;
+
+  if (oldKey !== thisKey) {
+    if (!history[oldKey]) {
+      saveEntry(oldKey, old);
     }
+    current = null;
+  } else {
+    // Die alte Version hat jede Änderung auch in der
+    // Wochenhistorie gespeichert. Diese Daten bevorzugen.
+    current = history[thisKey]
+      ? getEntry(thisKey)
+      : old;
   }
+}
+
   if (!current) {
     const prior = history[thisKey];
     current = prior ? getEntry(thisKey) : {checks:TASKS.map(()=>false), dates:TASKS.map(()=>null)};
